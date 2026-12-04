@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ Lý Phân Loại Rác Thông Minh</title>
+  <style>
+    :root {
+      --bg: #f3f7f4;
+      --card: #ffffff;
+      --text: #1b2a22;
+      --muted: #5a6d62;
+      --border: #dce7e0;
+      --organic: #2e7d32;
+      --organic-bg: #e8f5e9;
+      --recycle: #1565c0;
+      --recycle-bg: #e3f2fd;
+      --hazardous: #c62828;
+      --hazardous-bg: #ffebee;
+      --bulky: #ef6c00;
+      --bulky-bg: #fff3e0;
+      --other: #455a64;
+      --other-bg: #eceff1;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(27, 42, 34, 0.05);
+      margin-bottom: 20px;
+    }
+
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .search-row, .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input[type="text"], select {
+      flex: 1;
+      min-width: 180px;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.96rem;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--organic);
+    }
+
+    button, .file-label {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--organic);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover, .file-label:hover {
+      opacity: 0.92;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #eef4f0;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-blue {
+      background: var(--recycle);
+    }
+
+    .btn-danger {
+      background: var(--hazardous);
+    }
+
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .tag-btn {
+      background: #eef4f0;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .tag-btn:hover {
+      background: #dce8e0;
+    }
+
+    .camera-box {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .video-wrap {
+      position: relative;
+      background: #101914;
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #cfe0d6;
+      font-size: 0.9rem;
+    }
+
+    video, .preview-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .status-msg {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(27, 42, 34, 0.05);
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .b-organic { background: var(--organic-bg); color: var(--organic); }
+    .b-recycle { background: var(--recycle-bg); color: var(--recycle); }
+    .b-hazardous { background: var(--hazardous-bg); color: var(--hazardous); }
+    .b-bulky { background: var(--bulky-bg); color: var(--bulky); }
+    .b-other { background: var(--other-bg); color: var(--other); }
+
+    .result-title {
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+    }
+
+    .tip {
+      margin-top: 10px;
+      padding: 12px;
+      background: #f8faf9;
+      border-left: 4px solid var(--organic);
+      border-radius: 8px;
+      font-size: 0.94rem;
+    }
+
+    .sample-match {
+      margin-top: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: #fafcfb;
+    }
+
+    .sample-match img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .sample-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .sample-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      background: #fafcfb;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    .sample-item img {
+      width: 100%;
+      height: 82px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+
+    .sample-item button {
+      margin-top: 4px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      width: 100%;
+    }
+
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .cat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .cat-box h3 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .cat-box ul {
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>♻️ Trợ Lý Phân Loại Rác</h1>
+      <p>Tra cứu bằng từ khóa, mở camera trực tiếp hoặc thêm ảnh mẫu để nâng cao độ chính xác</p>
+    </header>
+
+    <!-- 1. Tìm kiếm theo từ khóa -->
+    <section class="panel">
+      <div class="panel-title">🔍 Tra cứu nhanh bằng tên đồ vật</div>
+      <form id="searchForm" class="search-row">
+        <input
+          type="text"
+          id="wasteInput"
+          placeholder="Ví dụ: chai nhựa, vỏ chuối, pin cũ, hộp sữa giấy, khẩu trang..."
+          autocomplete="off"
+        />
+        <button type="submit">Phân loại</button>
+      </form>
+      <div class="quick-tags" id="quickTags"></div>
+    </section>
+
+    <!-- 2. Yêu cầu mở camera & nhận diện ảnh -->
+    <section class="panel">
+      <div class="panel-title">📷 Camera & Nhận diện bằng hình ảnh</div>
+      <p class="hint">
+        Trên điện thoại, hãy mở trang qua <strong>https://</strong> và bấm <strong>Yêu cầu & Mở Camera</strong> để cấp quyền. Bạn cũng có thể chọn ảnh có sẵn từ thiết bị.
+      </p>
+      <div class="btn-row">
+        <button type="button" id="requestCameraBtn">Yêu cầu & Mở Camera</button>
+        <button type="button" id="switchCameraBtn" class="btn-secondary" disabled>Đổi camera trước/sau</button>
+        <button type="button" id="captureBtn" class="btn-blue" disabled>Chụp & Phân loại</button>
+        <button type="button" id="stopCameraBtn" class="btn-secondary" disabled>Tắt camera</button>
+        <label class="file-label btn-secondary" for="imageUploadInput">Chọn ảnh từ máy</label>
+        <input type="file" id="imageUploadInput" accept="image/*" />
+      </div>
+
+      <div class="camera-box">
+        <div>
+          <div class="video-wrap" id="videoWrap">
+            <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
+            <span id="videoPlaceholder">Camera đang tắt</span>
+          </div>
+          <div class="status-msg" id="cameraStatus">Trạng thái camera: Chưa yêu cầu quyền.</div>
+        </div>
+
+        <div>
+          <div class="video-wrap" id="previewWrap">
+            <img id="capturedPreview" class="preview-img" alt="Ảnh xem trước" style="display:none;" />
+            <span id="previewPlaceholder">Ảnh chụp hoặc ảnh tải lên sẽ hiển thị tại đây</span>
+          </div>
+        </div>
+      </div>
+      <canvas id="workCanvas" style="display:none;"></canvas>
+    </section>
+
+    <!-- 3. Kết quả phân loại -->
+    <section class="result-card" id="resultBox" aria-live="polite">
+      <span class="badge b-organic">Sẵn sàng hỗ trợ</span>
+      <h2 class="result-title">Hãy nhập tên rác, mở camera hoặc tải ảnh</h2>
+      <p>Hệ thống sẽ gợi ý nhóm rác, đối chiếu ảnh mẫu đã lưu và đưa ra lưu ý sơ chế trước khi bỏ.</p>
+    </section>
+
+    <!-- 4. Thêm ảnh mẫu để tăng độ chính xác -->
+    <section class="panel">
+      <div class="panel-title">🖼️ Kho ảnh mẫu đối chiếu (Tăng độ chính xác)</div>
+      <p class="hint">
+        Thêm ảnh mẫu (đặc biệt các góc chụp của <strong>chai nhựa</strong>, lon, vỏ hộp...) hoặc nạp file <code>garbage_samples.json</code> xuất từ dataset để đối chiếu khi nhận diện ảnh mới.
+      </p>
+      <div class="search-row" style="margin-bottom: 10px;">
+        <input type="text" id="sampleLabelInput" placeholder="Tên mẫu, ví dụ: Chai nhựa PET" />
+        <select id="sampleCategorySelect">
+          <option value="Rác tái chế">Rác tái chế</option>
+          <option value="Rác hữu cơ">Rác hữu cơ</option>
+          <option value="Rác nguy hại">Rác nguy hại</option>
+          <option value="Rác còn lại / Khó tái chế">Rác còn lại / Khó tái chế</option>
+        </select>
+        <label class="file-label" for="sampleFilesInput">+ Thêm ảnh mẫu</label>
+        <input type="file" id="sampleFilesInput" accept="image/*" multiple />
+        <button type="button" id="saveCurrentCaptureSampleBtn" class="btn-blue" disabled>Lưu ảnh chụp làm mẫu</button>
+      </div>
+      <div class="btn-row">
+        <label class="file-label btn-secondary" for="jsonSamplesInput">Nạp garbage_samples.json</label>
+        <input type="file" id="jsonSamplesInput" accept=".json,application/json" />
+        <button type="button" id="clearSamplesBtn" class="btn-danger">Xóa tất cả ảnh mẫu</button>
+      </div>
+      <div class="status-msg" id="sampleCountText">Đang lưu 0 ảnh mẫu trên trình duyệt.</div>
+      <div class="sample-grid" id="sampleGrid"></div>
+    </section>
+
+    <!-- 5. Bảng 4 nhóm rác -->
+    <section class="categories-grid">
+      <div class="cat-box">
+        <h3>🌿 Rác hữu cơ</h3>
+        <ul>
+          <li>Thức ăn thừa, vỏ rau củ, vỏ trái cây</li>
+          <li>Bã trà, bã cà phê, vỏ trứng</li>
+          <li>Lá cây, cành nhỏ dễ phân hủy</li>
+        </ul>
+      </div>
+      <div class="cat-box">
+        <h3>🥤 Rác tái chế</h3>
+        <ul>
+          <li>Chai nhựa PET, lon nhôm, lon thiếc</li>
+          <li>Giấy báo, thùng carton, hộp giấy sạch</li>
+          <li>Chai thủy tinh nguyên vẹn</li>
+        </ul>
+      </div>
+      <div class="cat-box">
+        <h3>🔋 Rác nguy hại</h3>
+        <ul>
+          <li>Pin, bóng đèn huỳnh quang, thiết bị điện tử</li>
+          <li>Chai lọ thuốc trừ sâu, hóa chất, sơn</li>
+          <li>Hộp mực in, bình xịt dễ cháy nổ</li>
+        </ul>
+      </div>
+      <div class="cat-box">
+        <h3>🗑️ Rác còn lại / Khó tái chế</h3>
+        <ul>
+          <li>Túi nilon bẩn, hộp xốp dính dầu mỡ</li>
+          <li>Khẩu trang đã qua sử dụng, tã bỉm</li>
+          <li>Gốm sứ vỡ, vỏ sò ốc cứng</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const wasteDatabase = [
+      {
+        keywords: ["chuoi", "trai cay", "rau", "cu", "thuc an", "com", "ca", "thit", "ba tra", "ca phe", "vo trung", "organic", "food"],
+        category: "Rác hữu cơ",
+        badgeClass: "b-organic",
+        title: "Nhóm rác hữu cơ dễ phân hủy",
+        desc: "Có thể ủ làm phân compost hoặc xử lý cùng rác hữu cơ sinh hoạt.",
+        tip: "Để ráo nước trước khi bỏ để giảm mùi hôi và rò rỉ nước rác."
+      },
+      {
+        keywords: [
+          "chai nhua", "chai nuoc", "chai nuoc suoi", "chai tra xanh", "chai nuoc ngot",
+          "nhua pet", "nhua hdpe", "binh nhua", "ly nhua", "nhua", "plastic",
+          "lon", "nhom", "metal", "can", "giay", "paper", "carton", "cardboard",
+          "hop giay", "thuy tinh", "glass"
+        ],
+        category: "Rác tái chế",
+        badgeClass: "b-recycle",
+        title: "Nhóm rác có thể tái chế",
+        desc: "Nên tách riêng để thu gom tái chế (đặc biệt chai nhựa PET/HDPE sạch giúp tái chế hiệu quả).",
+        tip: "Đổ hết chất lỏng, tráng sơ cặn bẩn, bóp dẹp chai nhựa/lon và đậy nắp gọn trước khi bỏ."
+      },
+      {
+        keywords: ["pin", "battery", "den", "huynh quang", "dien tu", "e-waste", "hoa chat", "thuoc", "son", "binh xit", "muc", "hazardous"],
+        category: "Rác nguy hại",
+        badgeClass: "b-hazardous",
+        title: "Nhóm rác nguy hại",
+        desc: "Chứa kim loại nặng hoặc chất độc hại, không bỏ chung với rác sinh hoạt thông thường.",
+        tip: "Giữ nguyên vỏ bọc, không làm vỡ bóng đèn hay chọc thủng pin; mang tới điểm thu gom chuyên biệt."
+      },
+      {
+        keywords: ["khau trang", "ta", "bim", "hop xop", "tuis nilon ban", "nylon", "gom", "su", "vo so", "trash", "garbage"],
+        category: "Rác còn lại / Khó tái chế",
+        badgeClass: "b-other",
+        title: "Nhóm rác còn lại (không tái chế được)",
+        desc: "Các vật liệu khó phân hủy hoặc đã nhiễm bẩn khó làm sạch để tái chế.",
+        tip: "Buộc kín túi trước khi bỏ; với khẩu trang đã dùng, nên cho vào túi riêng."
+      }
+    ];
+
+    const sampleQueries = ["Chai nhựa", "Vỏ chuối", "Pin cũ", "Hộp xốp", "Thùng carton", "Khẩu trang"];
+    const quickTagsEl = document.getElementById("quickTags");
+    const resultBoxEl = document.getElementById("resultBox");
+    const formEl = document.getElementById("searchForm");
+    const inputEl = document.getElementById("wasteInput");
+
+    const requestCameraBtn = document.getElementById("requestCameraBtn");
+    const switchCameraBtn = document.getElementById("switchCameraBtn");
+    const captureBtn = document.getElementById("captureBtn");
+    const stopCameraBtn = document.getElementById("stopCameraBtn");
+    const imageUploadInput = document.getElementById("imageUploadInput");
+    const cameraVideo = document.getElementById("cameraVideo");
+    const videoPlaceholder = document.getElementById("videoPlaceholder");
+    const cameraStatus = document.getElementById("cameraStatus");
+    const capturedPreview = document.getElementById("capturedPreview");
+    const previewPlaceholder = document.getElementById("previewPlaceholder");
+    const workCanvas = document.getElementById("workCanvas");
+
+    const sampleLabelInput = document.getElementById("sampleLabelInput");
+    const sampleCategorySelect = document.getElementById("sampleCategorySelect");
+    const sampleFilesInput = document.getElementById("sampleFilesInput");
+    const saveCurrentCaptureSampleBtn = document.getElementById("saveCurrentCaptureSampleBtn");
+    const jsonSamplesInput = document.getElementById("jsonSamplesInput");
+    const clearSamplesBtn = document.getElementById("clearSamplesBtn");
+    const sampleCountText = document.getElementById("sampleCountText");
+    const sampleGrid = document.getElementById("sampleGrid");
+
+    let activeStream = null;
+    let facingMode = "environment";
+    let latestDataUrl = "";
+    let savedSamples = [];
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .trim();
+    }
+
+    function getCategoryMeta(categoryName) {
+      return (
+        wasteDatabase.find(item => normalizeText(item.category) === normalizeText(categoryName)) ||
+        wasteDatabase[3]
+      );
+    }
+
+    function renderResult({ category, badgeClass, title, desc, tip, queryLabel, matchedSample, similarity }) {
+      const sampleHtml = matchedSample
+        ? `
+          <div class="sample-match">
+            <img src="${matchedSample.dataUrl}" alt="${matchedSample.label}" />
+            <div>
+              <strong>Đối chiếu ảnh mẫu:</strong> ${matchedSample.label} (${matchedSample.category})<br/>
+              <span style="color:var(--muted);font-size:0.85rem;">Độ tương đồng đặc trưng lưới màu: ${similarity}%</span>
+            </div>
+          </div>
+        `
+        : "";
+
+      resultBoxEl.innerHTML = `
+        <span class="badge ${badgeClass}">${category}</span>
+        <h2 class="result-title">${title}${queryLabel ? ` (cho: "${queryLabel}")` : ""}</h2>
+        <p>${desc}</p>
+        <div class="tip"><strong>Mẹo xử lý:</strong> ${tip}</div>
+        ${sampleHtml}
+      `;
+    }
+
+    function classifyWaste(rawQuery, extraMatch = null) {
+      const q = normalizeText(rawQuery);
+      if (!q && !extraMatch) {
+        resultBoxEl.innerHTML = `
+          <span class="badge b-organic">Gợi ý</span>
+          <h2 class="result-title">Bạn chưa nhập tên loại rác</h2>
+          <p>Hãy thử gõ tên đồ vật như <strong>chai nhựa</strong>, <strong>pin cũ</strong> hoặc bấm vào các nút gợi ý phía trên.</p>
+        `;
+        return;
+      }
+
+      const matched = wasteDatabase.find(item =>
+        item.keywords.some(kw => q.includes(kw) || kw.includes(q))
+      );
+
+      if (matched) {
+        renderResult({
+          ...matched,
+          queryLabel: rawQuery.trim(),
+          matchedSample: extraMatch?.sample,
+          similarity: extraMatch?.similarity
+        });
+      } else if (extraMatch?.sample) {
+        const meta = getCategoryMeta(extraMatch.sample.category);
+        renderResult({
+          ...meta,
+          queryLabel: rawQuery.trim() || extraMatch.sample.label,
+          matchedSample: extraMatch.sample,
+          similarity: extraMatch.similarity
+        });
+      } else {
+        resultBoxEl.innerHTML = `
+          <span class="badge b-other">Cần kiểm tra thêm</span>
+          <h2 class="result-title">Chưa khớp từ khóa cụ thể cho "${rawQuery.trim()}"</h2>
+          <p>Nếu món đồ sạch, khô và làm từ nhựa/giấy/kim loại/thủy tinh, hãy ưu tiên <strong>Rác tái chế</strong>; nếu dính nhiều thức ăn hoặc hóa chất, hãy tách riêng hoặc xếp vào <strong>Rác còn lại / Rác nguy hại</strong>.</p>
+          <div class="tip"><strong>Gợi ý:</strong> Bạn có thể thêm ảnh mẫu của món đồ này vào <em>Kho ảnh mẫu đối chiếu</em> bên dưới hoặc mở rộng từ khóa trong <code>wasteDatabase</code>.</div>
+        `;
+      }
+    }
+
+    // --- IndexedDB lưu ảnh mẫu ---
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("WasteAssistantDB", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("samples")) {
+            db.createObjectStore("samples", { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadSamplesFromDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("samples", "readonly");
+        const store = tx.objectStore("samples");
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function putSampleToDB(sample) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("samples", "readwrite");
+        tx.objectStore("samples").put(sample);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function deleteSampleFromDB(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("samples", "readwrite");
+        tx.objectStore("samples").delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function clearSamplesInDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("samples", "readwrite");
+        tx.objectStore("samples").clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function computeSignatureFromDataUrl(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 8;
+          const c = document.createElement("canvas");
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, size, size);
+          const data = ctx.getImageData(0, 0, size, size).data;
+          const sig = [];
+          for (let i = 0; i < data.length; i += 4) {
+            sig.push(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255);
+          }
+          resolve(sig);
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    function similarityScore(sigA, sigB) {
+      if (!sigA || !sigB || sigA.length !== sigB.length || sigA.length === 0) return 0;
+      let sumDiff = 0;
+      for (let i = 0; i < sigA.length; i++) {
+        sumDiff += Math.abs(sigA[i] - sigB[i]);
+      }
+      const avgDiff = sumDiff / sigA.length;
+      return Math.max(0, Math.min(100, Math.round((1 - avgDiff) * 100)));
+    }
+
+    async function findBestSampleMatch(dataUrl) {
+      if (!savedSamples.length) return null;
+      const targetSig = await computeSignatureFromDataUrl(dataUrl);
+      let best = null;
+      let bestScore = -1;
+
+      for (const s of savedSamples) {
+        const sig = s.signature || (await computeSignatureFromDataUrl(s.dataUrl));
+        const score = similarityScore(targetSig, sig);
+        if (score > bestScore) {
+          bestScore = score;
+          best = s;
+        }
+      }
+      return best ? { sample: best, similarity: bestScore } : null;
+    }
+
+    function renderSamplesGrid() {
+      sampleCountText.textContent = `Đang lưu ${savedSamples.length} ảnh mẫu trên trình duyệt.`;
+      sampleGrid.innerHTML = "";
+      savedSamples.slice(0, 24).forEach(s => {
+        const div = document.createElement("div");
+        div.className = "sample-item";
+        div.innerHTML = `
+          <img src="${s.dataUrl}" alt="${s.label}" />
+          <div><strong>${s.label}</strong></div>
+          <div style="color:var(--muted);">${s.category}</div>
+        `;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-danger";
+        delBtn.textContent = "Xóa";
+        delBtn.addEventListener("click", async () => {
+          await deleteSampleFromDB(s.id);
+          savedSamples = savedSamples.filter(item => item.id !== s.id);
+          renderSamplesGrid();
+        });
+        div.appendChild(delBtn);
+        sampleGrid.appendChild(div);
+      });
+    }
+
+    // --- Camera ---
+    function stopCameraStream() {
+      if (activeStream) {
+        activeStream.getTracks().forEach(track => track.stop());
+        activeStream = null;
+      }
+      cameraVideo.style.display = "none";
+      videoPlaceholder.style.display = "block";
+      switchCameraBtn.disabled = true;
+      captureBtn.disabled = true;
+      stopCameraBtn.disabled = true;
+    }
+
+    async function requestAndOpenCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraStatus.textContent = "Trình duyệt không hỗ trợ getUserMedia hoặc đang mở qua kết nối không bảo mật (cần https:// hoặc localhost).";
+        return;
+      }
+      stopCameraStream();
+      cameraStatus.textContent = "Đang yêu cầu quyền truy cập camera...";
+
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode },
+          audio: false
+        });
+        cameraVideo.srcObject = activeStream;
+        cameraVideo.style.display = "block";
+        videoPlaceholder.style.display = "none";
+        switchCameraBtn.disabled = false;
+        captureBtn.disabled = false;
+        stopCameraBtn.disabled = false;
+        cameraStatus.textContent = `Camera đang hoạt động (${facingMode === "environment" ? "camera sau" : "camera trước"}).`;
+      } catch (err) {
+        cameraStatus.textContent = `Không thể mở camera: ${err.message || "Vui lòng kiểm tra quyền camera trên trình duyệt."}`;
+      }
+    }
+
+    async function classifyImageDataUrl(dataUrl, sourceName = "Ảnh quét") {
+      latestDataUrl = dataUrl;
+      capturedPreview.src = dataUrl;
+      capturedPreview.style.display = "block";
+      previewPlaceholder.style.display = "none";
+      saveCurrentCaptureSampleBtn.disabled = false;
+
+      const bestMatch = await findBestSampleMatch(dataUrl);
+      if (bestMatch && bestMatch.similarity >= 55) {
+        classifyWaste(bestMatch.sample.label, bestMatch);
+      } else {
+        const meta = wasteDatabase[1]; // Mặc định gợi ý kiểm tra tái chế / đối chiếu ảnh mẫu
+        renderResult({
+          category: "Cần đối chiếu thêm",
+          badgeClass: "b-other",
+          title: `Đã nhận ${sourceName} — Chưa có ảnh mẫu khớp cao`,
+          desc: "Nếu là chai nhựa sạch, lon, giấy/carton sạch thì ưu tiên Rác tái chế. Bạn có thể bấm 'Lưu ảnh chụp làm mẫu' bên dưới để hệ thống lưu mẫu cho lần sau.",
+          tip: meta.tip,
+          matchedSample: bestMatch?.sample,
+          similarity: bestMatch?.similarity
+        });
+      }
+    }
+
+    requestCameraBtn.addEventListener("click", requestAndOpenCamera);
+    switchCameraBtn.addEventListener("click", () => {
+      facingMode = facingMode === "environment" ? "user" : "environment";
+      requestAndOpenCamera();
+    });
+    stopCameraBtn.addEventListener("click", () => {
+      stopCameraStream();
+      cameraStatus.textContent = "Trạng thái camera: Đã tắt.";
+    });
+
+    captureBtn.addEventListener("click", () => {
+      if (!activeStream) return;
+      workCanvas.width = cameraVideo.videoWidth || 640;
+      workCanvas.height = cameraVideo.videoHeight || 480;
+      const ctx = workCanvas.getContext("2d");
+      ctx.drawImage(cameraVideo, 0, 0, workCanvas.width, workCanvas.height);
+      const dataUrl = workCanvas.toDataURL("image/jpeg", 0.85);
+      classifyImageDataUrl(dataUrl, "Ảnh chụp từ camera");
+    });
+
+    imageUploadInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => classifyImageDataUrl(reader.result, file.name);
+      reader.readAsDataURL(file);
+    });
+
+    function mapDatasetClassToCategory(rawClass) {
+      const c = normalizeText(rawClass);
+      if (c.includes("plastic") || c.includes("bottle") || c.includes("metal") || c.includes("paper") || c.includes("cardboard") || c.includes("glass")) {
+        return "Rác tái chế";
+      }
+      if (c.includes("organic") || c.includes("food") || c.includes("compost")) {
+        return "Rác hữu cơ";
+      }
+      if (c.includes("battery") || c.includes("hazard") || c.includes("e-waste") || c.includes("chemical")) {
+        return "Rác nguy hại";
+      }
+      return "Rác còn lại / Khó tái chế";
+    }
+
+    async function addSampleEntry(label, category, dataUrl) {
+      const signature = await computeSignatureFromDataUrl(dataUrl);
+      const sample = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        label: label.trim() || "Mẫu phân loại",
+        category,
+        dataUrl,
+        signature
+      };
+      await putSampleToDB(sample);
+      savedSamples.unshift(sample);
+      renderSamplesGrid();
+    }
+
+    sampleFilesInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      const label = sampleLabelInput.value.trim() || "Mẫu rác";
+      const category = sampleCategorySelect.value;
+
+      for (const file of files) {
+        const dataUrl = await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.readAsDataURL(file);
+        });
+        await addSampleEntry(label, category, dataUrl);
+      }
+      sampleFilesInput.value = "";
+    });
+
+    saveCurrentCaptureSampleBtn.addEventListener("click", async () => {
+      if (!latestDataUrl) return;
+      const label = sampleLabelInput.value.trim() || "Chai nhựa";
+      const category = sampleCategorySelect.value;
+      await addSampleEntry(label, category, latestDataUrl);
+      sampleCountText.textContent = `Đã lưu thêm mẫu "${label}" (${category}). Tổng: ${savedSamples.length} mẫu.`;
+    });
+
+    jsonSamplesInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const items = JSON.parse(text);
+        if (!Array.isArray(items)) throw new Error("JSON phải là một mảng");
+
+        for (const item of items) {
+          if (!item.data_url && !item.dataUrl) continue;
+          const dataUrl = item.data_url || item.dataUrl;
+          const rawLabel = item.raw_class || item.label || "Mẫu dataset";
+          const cat = item.category || mapDatasetClassToCategory(rawLabel);
+          await addSampleEntry(rawLabel, cat, dataUrl);
+        }
+      } catch (err) {
+        alert("Lỗi đọc file JSON: " + err.message);
+      }
+      jsonSamplesInput.value = "";
+    });
+
+    clearSamplesBtn.addEventListener("click", async () => {
+      await clearSamplesInDB();
+      savedSamples = [];
+      renderSamplesGrid();
+    });
+
+    sampleQueries.forEach(label => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tag-btn";
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        inputEl.value = label;
+        classifyWaste(label);
+      });
+      quickTagsEl.appendChild(btn);
+    });
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      classifyWaste(inputEl.value);
+    });
+
+    (async () => {
+      try {
+        savedSamples = await loadSamplesFromDB();
+        renderSamplesGrid();
+      } catch (e) {
+        sampleCountText.textContent = "Không thể khởi tạo bộ nhớ ảnh mẫu trên trình duyệt này.";
+      }
+    })();
+  </script>
+</body>
+</html>

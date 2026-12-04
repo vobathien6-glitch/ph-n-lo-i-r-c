@@ -515,7 +515,7 @@
       return (str || "")
         .toLowerCase()
         .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .replace(/đ/g, "d")
         .trim();
     }
@@ -589,6 +589,23 @@
         `;
       }
     }
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      classifyWaste(inputEl.value);
+    });
+
+    sampleQueries.forEach(text => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tag-btn";
+      btn.textContent = text;
+      btn.addEventListener("click", () => {
+        inputEl.value = text;
+        classifyWaste(text);
+      });
+      quickTagsEl.appendChild(btn);
+    });
 
     // --- IndexedDB lưu ảnh mẫu ---
     function openDB() {
@@ -726,6 +743,7 @@
         activeStream.getTracks().forEach(track => track.stop());
         activeStream = null;
       }
+      cameraVideo.srcObject = null;
       cameraVideo.style.display = "none";
       videoPlaceholder.style.display = "block";
       switchCameraBtn.disabled = true;
@@ -754,7 +772,8 @@
         stopCameraBtn.disabled = false;
         cameraStatus.textContent = `Camera đang hoạt động (${facingMode === "environment" ? "camera sau" : "camera trước"}).`;
       } catch (err) {
-        cameraStatus.textContent = `Không thể mở camera: ${err.message || "Vui lòng kiểm tra quyền camera trên trình duyệt."}`;
+        const errInfo = [err.name, err.message].filter(Boolean).join(": ");
+        cameraStatus.textContent = `Không thể mở camera (${errInfo || "Vui lòng kiểm tra quyền camera trên trình duyệt"}).`;
       }
     }
 
@@ -915,7 +934,6 @@
         const text = await file.text();
         const parsed = JSON.parse(text);
 
-        // Hỗ trợ cả mảng [...] lẫn object bọc { samples: [...] } / { data: [...] } / { items: [...] }
         let items = null;
         if (Array.isArray(parsed)) {
           items = parsed;
@@ -938,11 +956,12 @@
         }
 
         renderSamplesGrid();
-        sampleCountText.textContent = `Đã nạp thành công ${imported} mẫu từ "${file.name}". Tổng: ${savedSamples.length} mẫu.`;
+        sampleCountText.textContent = `Đã nạp ${imported} mẫu từ JSON. Tổng: ${savedSamples.length} mẫu.`;
       } catch (err) {
-        alert("Lỗi đọc file JSON: " + err.message);
+        sampleCountText.textContent = `Lỗi nạp JSON: ${err.message || "File không hợp lệ"}`;
+      } finally {
+        jsonSamplesInput.value = "";
       }
-      jsonSamplesInput.value = "";
     });
 
     clearSamplesBtn.addEventListener("click", async () => {
@@ -951,29 +970,12 @@
       renderSamplesGrid();
     });
 
-    sampleQueries.forEach(label => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tag-btn";
-      btn.textContent = label;
-      btn.addEventListener("click", () => {
-        inputEl.value = label;
-        classifyWaste(label);
-      });
-      quickTagsEl.appendChild(btn);
-    });
-
-    formEl.addEventListener("submit", (e) => {
-      e.preventDefault();
-      classifyWaste(inputEl.value);
-    });
-
-    (async () => {
+    (async function initApp() {
       try {
         savedSamples = await loadSamplesFromDB();
         renderSamplesGrid();
-      } catch (e) {
-        sampleCountText.textContent = "Không thể khởi tạo bộ nhớ ảnh mẫu trên trình duyệt này.";
+      } catch (err) {
+        sampleCountText.textContent = "Không thể mở bộ nhớ mẫu IndexedDB trên trình duyệt này.";
       }
     })();
   </script>
